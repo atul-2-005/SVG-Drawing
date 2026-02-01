@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Interactive SVG Drawing Pad</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f4f6f8;
+      display: flex;
+      justify-content: center;
+      padding-top: 30px;
+    }
+
+    .container {
+      background-color: #ffffff;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+    }
+
+    h2 {
+      text-align: center;
+      margin-bottom: 15px;
+    }
+
+    /* Toolbar */
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin-bottom: 15px;
+      flex-wrap: wrap;
+    }
+
+    .toolbar label {
+      font-size: 14px;
+    }
+
+    button {
+      padding: 8px 14px;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      background-color: #2563eb;
+      color: white;
+      font-size: 14px;
+    }
+
+    button:hover {
+      background-color: #1e40af;
+    }
+
+    input[type="color"],
+    input[type="range"] {
+      cursor: pointer;
+    }
+
+    /* SVG Drawing Area */
+    svg {
+      border: 2px dashed #374151;
+      background-color: #ffffff;
+      cursor: crosshair;
+      border-radius: 8px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="container">
+    <h2>SVG Drawing Pad</h2>
+
+    <!-- Toolbar -->
+    <div class="toolbar">
+      <label>
+        Color:
+        <input type="color" id="colorPicker" value="#000000">
+      </label>
+
+      <label>
+        Brush:
+        <input type="range" id="brushSize" min="1" max="10" value="2">
+      </label>
+
+      <button id="clearBtn">Clear</button>
+    </div>
+
+    <!-- SVG Area -->
+    <svg id="drawingArea" width="600" height="400"></svg>
+  </div>
+
+  <script>
+    const svg = document.getElementById("drawingArea");
+    const clearBtn = document.getElementById("clearBtn");
+    const colorPicker = document.getElementById("colorPicker");
+    const brushSize = document.getElementById("brushSize");
+
+    let isDrawing = false;
+    let currentPolyline = null;
+
+    // Convert mouse position to SVG coordinates
+    function getMousePosition(event) {
+      const rect = svg.getBoundingClientRect();
+      return {
+        x: event.clientX - rect.left,
+        y: event.clientY - rect.top
+      };
+    }
+
+    // Start drawing
+    svg.addEventListener("mousedown", (event) => {
+      isDrawing = true;
+
+      const { x, y } = getMousePosition(event);
+
+      currentPolyline = document.createElementNS(
+        "http://www.w3.org/2000/svg",
+        "polyline"
+      );
+
+      currentPolyline.setAttribute("points", `${x},${y}`);
+      currentPolyline.setAttribute("fill", "none");
+      currentPolyline.setAttribute("stroke", colorPicker.value);
+      currentPolyline.setAttribute("stroke-width", brushSize.value);
+      currentPolyline.setAttribute("stroke-linecap", "round");
+      currentPolyline.setAttribute("stroke-linejoin", "round");
+
+      svg.appendChild(currentPolyline);
+    });
+
+    // Draw while moving
+    svg.addEventListener("mousemove", (event) => {
+      if (!isDrawing) return;
+
+      const { x, y } = getMousePosition(event);
+      const points = currentPolyline.getAttribute("points");
+      currentPolyline.setAttribute("points", points + ` ${x},${y}`);
+    });
+
+    // Stop drawing
+    function stopDrawing() {
+      isDrawing = false;
+      currentPolyline = null;
+    }
+
+    svg.addEventListener("mouseup", stopDrawing);
+    svg.addEventListener("mouseleave", stopDrawing);
+
+    // Clear drawing
+    clearBtn.addEventListener("click", () => {
+      svg.innerHTML = "";
+    });
+  </script>
+
+</body>
+</html>
